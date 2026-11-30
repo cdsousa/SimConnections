@@ -32,6 +32,16 @@ bun install && bun run start
 
 Open `http://localhost:<httpPort>` from config.
 
+**Offline** (interact with the panel locally; no MSFS or SimConnect):
+
+```bash
+bun run start:offline
+# or: bun run start -- --offline
+# or: SIMCONNECTIONS_OFFLINE=1 bun run start
+```
+
+Combine with `--panel` as needed, e.g. `bun run start -- --offline --panel ./panels/ext-light`.
+
 **Custom panel folder** (must contain `index.html` and `panel.json`):
 
 ```bash
@@ -122,6 +132,7 @@ HTML: checkbox for `lvar-bool`; for `lvar-enum`, a `data-sc-type="enum"` contain
 | Message | Meaning |
 |---------|---------|
 | `{"type":"status","connected":true,"sim":"SunRise"}` | Sim link up |
+| `{"type":"status","connected":true,"offline":true}` | Offline (local widget state only) |
 | `{"type":"values","widgets":{"parkingBrake":true}}` | Snapshot of all widget values |
 | `{"type":"set","id":"parkingBrake","value":false}` | Client command |
 

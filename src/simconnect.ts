@@ -29,7 +29,7 @@ export type SimStatus = {
   connected: boolean;
   applicationName?: string;
   /** When true, widgets are interactive but no SimConnect link is used. */
-  testMode?: boolean;
+  offline?: boolean;
 };
 
 export type WidgetValues = Record<string, boolean | number>;

@@ -14,8 +14,8 @@ function defaultWidgetValue(widget: PanelWidget): boolean | number {
   return false;
 }
 
-/** In-memory widget state for UI testing without SimConnect. */
-export class PanelTestSession extends EventEmitter {
+/** In-memory widget state when running without SimConnect. */
+export class PanelOfflineSession extends EventEmitter {
   private readonly widgetsById = new Map<string, PanelWidget>();
   private lastValues: WidgetValues = {};
 
@@ -30,7 +30,7 @@ export class PanelTestSession extends EventEmitter {
     for (const widget of this.widgetsById.values()) {
       this.lastValues[widget.id] = defaultWidgetValue(widget);
     }
-    const status: SimStatus = { connected: true, testMode: true };
+    const status: SimStatus = { connected: true, offline: true };
     this.emit('status', status);
     this.emit('values', { ...this.lastValues });
   }

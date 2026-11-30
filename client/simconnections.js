@@ -98,12 +98,16 @@ function connect() {
 
     if (msg.type === 'status') {
       setWidgetsEnabled(Boolean(msg.connected));
-      setStatus(
-        msg.connected ? 'status--ok' : 'status--waiting',
-        msg.connected
-          ? `Connected to sim${msg.sim ? ` (${msg.sim})` : ''}`
-          : 'Waiting for simulator…',
-      );
+      if (msg.offline) {
+        setStatus('status--warn', 'Offline — not connected to simulator');
+      } else {
+        setStatus(
+          msg.connected ? 'status--ok' : 'status--waiting',
+          msg.connected
+            ? `Connected to sim${msg.sim ? ` (${msg.sim})` : ''}`
+            : 'Waiting for simulator…',
+        );
+      }
       return;
     }
 

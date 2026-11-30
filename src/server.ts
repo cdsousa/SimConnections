@@ -7,7 +7,7 @@ import { parseCli } from './cli.js';
 import { loadConfig } from './config.js';
 import { loadPanelManifest } from './panel.js';
 import { PanelSimSession } from './simconnect.js';
-import { PanelTestSession } from './test-session.js';
+import { PanelOfflineSession } from './offline-session.js';
 
 const config = loadConfig();
 const cli = parseCli();
@@ -26,11 +26,11 @@ app.use(express.static(cli.panelDir));
 
 const httpServer = createServer(app);
 const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
-const sim = cli.testMode
-  ? new PanelTestSession(manifest)
+const sim = cli.offline
+  ? new PanelOfflineSession(manifest)
   : new PanelSimSession(config.simconnect.host, config.simconnect.port, manifest);
 
-let lastStatus: { connected: boolean; sim?: string; testMode?: boolean } = {
+let lastStatus: { connected: boolean; sim?: string; offline?: boolean } = {
   connected: false,
 };
 let lastValues: Record<string, boolean | number> = {};
@@ -50,7 +50,7 @@ wss.on('connection', (ws) => {
       type: 'status',
       connected: lastStatus.connected,
       sim: lastStatus.sim,
-      testMode: lastStatus.testMode,
+      offline: lastStatus.offline,
     }),
   );
   ws.send(JSON.stringify({ type: 'values', widgets: lastValues }));
@@ -91,13 +91,13 @@ sim.on('status', (status) => {
   lastStatus = {
     connected: status.connected,
     sim: status.applicationName,
-    testMode: status.testMode,
+    offline: status.offline,
   };
   broadcast({
     type: 'status',
     connected: status.connected,
     sim: status.applicationName,
-    testMode: status.testMode,
+    offline: status.offline,
   });
 });
 
@@ -111,8 +111,8 @@ sim.start();
 httpServer.listen(config.httpPort, () => {
   console.log(`UI http://localhost:${config.httpPort}`);
   console.log(`Panel ${cli.panelDir}`);
-  if (cli.testMode) {
-    console.log('Test mode — SimConnect disabled; widget state is local only');
+  if (cli.offline) {
+    console.log('Offline — SimConnect disabled; widget state is local only');
   } else {
     console.log(
       `SimConnect ${config.simconnect.host}:${config.simconnect.port} (from config.json)`,
