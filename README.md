@@ -38,7 +38,7 @@ Open `http://localhost:<httpPort>` from config.
 bun run start -- --panel ./panels/example
 ```
 
-**Exterior lights** (iniBuilds A320neo v2 — wing first, `L:INI_WING_LIGHT_SWITCH`):
+**Exterior lights** (iniBuilds A320neo v2 — full EXT LT overhead via `L:INI_*_LIGHT_SWITCH`):
 
 ```bash
 bun run start -- --panel ./panels/ext-light

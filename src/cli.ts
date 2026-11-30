@@ -6,13 +6,22 @@ const projectRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 export type CliOptions = {
   panelDir: string;
+  testMode: boolean;
 };
 
-/** Parse `--panel <path>`. Default panel is `public/` under the project root. */
+/** Parse `--panel <path>` and `--test`. Default panel is `public/` under the project root. */
 export function parseCli(argv: string[] = process.argv.slice(2)): CliOptions {
   let panelArg: string | undefined;
+  let testMode =
+    process.env.SIMCONNECTIONS_TEST === '1' ||
+    process.env.SIMCONNECTIONS_TEST === 'true';
+
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
+    if (arg === '--test') {
+      testMode = true;
+      continue;
+    }
     if (arg === '--panel') {
       panelArg = argv[i + 1];
       if (!panelArg || panelArg.startsWith('-')) {
@@ -42,5 +51,5 @@ export function parseCli(argv: string[] = process.argv.slice(2)): CliOptions {
     throw new Error(`Panel directory must contain index.html: ${panelDir}`);
   }
 
-  return { panelDir };
+  return { panelDir, testMode };
 }

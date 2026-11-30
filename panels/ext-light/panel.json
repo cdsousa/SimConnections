@@ -6,17 +6,77 @@
       "type": "lvar-enum",
       "lvar": "INI_STROBE_LIGHT_SWITCH",
       "states": [
-        { "value": 2, "label": "OFF" },
+        { "value": 0, "label": "ON" },
         { "value": 1, "label": "AUTO" },
-        { "value": 0, "label": "ON" }
+        { "value": 2, "label": "OFF" }
+      ]
+    },
+    {
+      "id": "beaconLight",
+      "type": "lvar-enum",
+      "lvar": "INI_BEACON_LIGHT_SWITCH",
+      "states": [
+        { "value": 1, "label": "ON" },
+        { "value": 0, "label": "OFF" }
       ]
     },
     {
       "id": "wingLight",
-      "type": "lvar-bool",
+      "type": "lvar-enum",
       "lvar": "INI_WING_LIGHT_SWITCH",
-      "on": 1,
-      "off": 0
+      "states": [
+        { "value": 1, "label": "ON" },
+        { "value": 0, "label": "OFF" }
+      ]
+    },
+    {
+      "id": "navLogoLight",
+      "type": "lvar-enum",
+      "lvar": "INI_LOGO_LIGHT_SWITCH",
+      "states": [
+        { "value": 2, "label": "OFF" },
+        { "value": 0, "label": "1" },
+        { "value": 1, "label": "2" }
+      ]
+    },
+    {
+      "id": "landLeftLight",
+      "type": "lvar-enum",
+      "lvar": "A320_LANDING_LIGHT_SWITCH_LEFT",
+      "states": [
+        { "value": 0, "label": "ON" },
+        { "value": 1, "label": "OFF" },
+        { "value": 2, "label": "RETR" }
+      ]
+    },
+    {
+      "id": "landRightLight",
+      "type": "lvar-enum",
+      "lvar": "A320_LANDING_LIGHT_SWITCH_RIGHT",
+      "states": [
+        { "value": 0, "label": "ON" },
+        { "value": 1, "label": "OFF" },
+        { "value": 2, "label": "RETRACT" }
+      ]
+    },
+    {
+      "id": "noseLight",
+      "type": "lvar-enum",
+      "lvar": "INI_TAXI_LIGHT_SWITCH",
+      "states": [
+        { "value": 2, "label": "OFF" },
+        { "value": 1, "label": "TAXI" },
+        { "value": 0, "label": "T.O." }
+      ]
+    },
+    {
+      "id": "rwyTurnoffLight",
+      "type": "lvar-enum",
+      "lvar": "INI_TURNOFF_LIGHT_SWITCH",
+      "states": [
+        { "value": 1, "label": "ON" },
+        { "value": 0, "label": "OFF" }
+      ]
     }
   ]
 }

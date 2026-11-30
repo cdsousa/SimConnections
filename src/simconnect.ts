@@ -28,6 +28,8 @@ const FIRST_CLIENT_EVENT_ID = 1;
 export type SimStatus = {
   connected: boolean;
   applicationName?: string;
+  /** When true, widgets are interactive but no SimConnect link is used. */
+  testMode?: boolean;
 };
 
 export type WidgetValues = Record<string, boolean | number>;
