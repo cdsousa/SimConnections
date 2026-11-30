@@ -9,7 +9,7 @@ import { loadPanelManifest } from './panel.js';
 import { PanelSimSession } from './simconnect.js';
 import { PanelOfflineSession } from './offline-session.js';
 
-const config = loadConfig();
+const { config, source: configSource } = loadConfig();
 const cli = parseCli();
 const manifest = loadPanelManifest(cli.panelDir);
 
@@ -115,7 +115,7 @@ httpServer.listen(config.httpPort, () => {
     console.log('Offline — SimConnect disabled; widget state is local only');
   } else {
     console.log(
-      `SimConnect ${config.simconnect.host}:${config.simconnect.port} (from config.json)`,
+      `SimConnect ${config.simconnect.host}:${config.simconnect.port} (from ${configSource})`,
     );
   }
 });

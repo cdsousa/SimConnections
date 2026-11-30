@@ -9,7 +9,7 @@ export type CliOptions = {
   offline: boolean;
 };
 
-/** Parse `--panel <path>` and `--offline`. Default panel is `public/` under the project root. */
+/** Parse `--panel <path>` and `--offline`. Default panel is `panels/parking_brake_example/`. */
 export function parseCli(argv: string[] = process.argv.slice(2)): CliOptions {
   let panelArg: string | undefined;
   let offline =
@@ -39,7 +39,7 @@ export function parseCli(argv: string[] = process.argv.slice(2)): CliOptions {
 
   const panelDir = path.resolve(
     projectRoot,
-    panelArg ?? path.join('public'),
+    panelArg ?? path.join('panels', 'parking_brake_example'),
   );
 
   if (!fs.existsSync(panelDir) || !fs.statSync(panelDir).isDirectory()) {

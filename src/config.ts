@@ -10,19 +10,34 @@ export type AppConfig = {
   };
 };
 
+export type LoadedConfig = {
+  config: AppConfig;
+  /** Basename of the file that was loaded (for logs). */
+  source: string;
+};
+
 const projectRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const userConfigPath = path.join(projectRoot, 'config.json');
+const defaultConfigPath = path.join(projectRoot, 'config.default.json');
 
-/** Load config.json from the project root (override path with CONFIG_PATH). */
-export function loadConfig(): AppConfig {
-  const configPath =
-    process.env.CONFIG_PATH ?? path.join(projectRoot, 'config.json');
-
-  if (!fs.existsSync(configPath)) {
-    throw new Error(
-      `Missing ${configPath}. Copy config.example.json to config.json and edit simconnect host/port.`,
-    );
+function resolveConfigPath(): string {
+  if (process.env.CONFIG_PATH) {
+    const configPath = process.env.CONFIG_PATH;
+    if (!fs.existsSync(configPath)) {
+      throw new Error(`Missing ${configPath} (CONFIG_PATH).`);
+    }
+    return configPath;
   }
+  if (fs.existsSync(userConfigPath)) return userConfigPath;
+  if (fs.existsSync(defaultConfigPath)) return defaultConfigPath;
+  throw new Error(
+    `Missing config.json and ${defaultConfigPath}. Add config.default.json to the project or create config.json.`,
+  );
+}
 
+/** Load config: config.json if present, else config.default.json (override path with CONFIG_PATH). */
+export function loadConfig(): LoadedConfig {
+  const configPath = resolveConfigPath();
   const raw = JSON.parse(fs.readFileSync(configPath, 'utf8')) as {
     httpPort?: number;
     simconnect?: { host?: string; port?: number };
@@ -38,5 +53,8 @@ export function loadConfig(): AppConfig {
     );
   }
 
-  return { httpPort, simconnect: { host, port } };
+  return {
+    config: { httpPort, simconnect: { host, port } },
+    source: path.basename(configPath),
+  };
 }

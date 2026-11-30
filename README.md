@@ -1,78 +1,93 @@
 # SimConnections
 
-Browser UI for MSFS 2024 via [node-simconnect](https://github.com/EvenAR/node-simconnect) (TCP). The Node server owns SimConnect; custom **panel folders** define layout in HTML and bindings in `panel.json`.
+*99% vibe-coded, experimental app for creating browser-based cockpit panels for MSFS2024*
 
-## Prerequisites
+![EXT LT panel — iniBuilds A320neo v2](./panels/ext-light/screenshot.png)
 
-- MSFS in an active flight
-- SimConnect TCP enabled (see `config.json` → must match your `SimConnect.cfg`)
+I wanted a simple way to have a cockpit panel in a browser tab (on a second monitor, a tablet, etc.) and have it talk to the sim. I also wanted to be able to design the panels in HTML and related web technologies, decoupled from the backend. SimConnections is that: a small Node server that holds a SimConnect connection and links it to HTML-designed panels.
 
-## Configuration
+Fair warning: this is experimental vibe code. I use it to switch external lights on the iniBuilds A320neo from my phone.
 
-Edit **`config.json`** in the project root:
+## What you need
 
-```json
-{
-  "httpPort": 3847,
-  "simconnect": {
-    "host": "127.0.0.1",
-    "port": 5111
-  }
-}
-```
+- [Bun](https://bun.sh) or Node (examples below use Bun)
+- MSFS 2024 with the right aircraft loaded, with SimConnect over TCP enabled, with host/port matching `config.json` (same idea as `SimConnect.cfg` on the sim side; TCP port is usually 500)
 
-Copy from `config.example.json` if needed. Optional: set `CONFIG_PATH` to use another file.
+## Get it running
 
-## Run
+### Setup (once)
+
+From the project folder:
 
 ```bash
-cd ~/MSFS2024/SimConnections
-bun install && bun run start
+bun install
 ```
 
-Open `http://localhost:<httpPort>` from config.
+The server reads `config.json` if there is one, otherwise it uses the bundled `config.default.json` (HTTP 3847, SimConnect 127.0.0.1:500). Copy that file to `config.json` and edit it when you need different host/port.
 
-**Offline** (interact with the panel locally; no MSFS or SimConnect):
+### Run a panel
+
+Start the server with some panel (it keeps running until you Ctrl+C). 
 
 ```bash
-bun run start:offline
-# or: bun run start -- --offline
-# or: SIMCONNECTIONS_OFFLINE=1 bun run start
+bun run start -- --panel ./panels/parking_brake_example
 ```
 
-Combine with `--panel` as needed, e.g. `bun run start -- --offline --panel ./panels/ext-light`.
-
-**Custom panel folder** (must contain `index.html` and `panel.json`):
-
-```bash
-bun run start -- --panel ./panels/example
-```
-
-**Exterior lights** (iniBuilds A320neo v2 — full EXT LT overhead via `L:INI_*_LIGHT_SWITCH`):
+For the A320neo exterior lights panel (the screenshot at the top):
 
 ```bash
 bun run start -- --panel ./panels/ext-light
 ```
 
-With no `--panel`, the default demo in `public/` is served.
+## Offline mode
 
-## Custom panels
+You can also open a panel and click through the switches without having the simulator running:
 
-A panel directory needs:
+```bash
+bun run start -- --offline --panel ./panels/ext-light
+```
 
-| File | Role |
-|------|------|
-| `index.html` | Layout and widgets |
-| `panel.json` | SimConnect bindings (server reads at startup) |
-| `style.css`, assets | Optional styling |
+Widget state stays in memory on the server, the status line shows offline, and nothing is sent to MSFS.
 
-In HTML:
+## Making your own panel
 
-- Include `<script src="/__simconnections/client.js"></script>` (bundled runtime from the server).
-- Mark connection text with `data-sc-status`.
-- Bind boolean toggles: `<input type="checkbox" data-sc-widget="yourWidgetId" />`.
+Each panel is just a folder the server serves as static files. You need at least:
 
-### `panel.json` (v1)
+| File | What it's for |
+|------|----------------|
+| `index.html` | Layout, switches, labels—your UI |
+| `panel.json` | Which sim/L: variables each control maps to |
+| `style.css`, images, … | Optional; most panels have some |
+
+In `index.html`:
+
+1. Load the runtime: `<script src="/__simconnections/client.js"></script>`
+2. Put connection text on something with `data-sc-status` (see the ext-light panel for placement).
+3. Wire controls with `data-sc-widget="idFromPanelJson"`.
+
+Simple on/off (sim event style) looks like a checkbox:
+
+```html
+<input type="checkbox" data-sc-widget="parkingBrake" />
+```
+
+Multi-position switches use a small button group—copy from `panels/ext-light/`:
+
+```html
+<div data-sc-type="enum" data-sc-widget="strobeLight" role="group">
+  <button type="button" class="enum__btn" data-sc-value="0">ON</button>
+  <button type="button" class="enum__btn" data-sc-value="1">AUTO</button>
+  <button type="button" class="enum__btn" data-sc-value="2">OFF</button>
+</div>
+```
+
+(Your CSS can make those look like overhead rockers; the ext-light folder is the reference.)
+
+### `panel.json`
+
+Version is always `1` for now. Each widget has an `id` that must match the HTML.
+
+Classic simvar + client event (parking brake style):
 
 ```json
 {
@@ -96,11 +111,27 @@ In HTML:
 }
 ```
 
-See `panels/example/` for a minimal custom panel (simvar + sim event).
+`panels/parking_brake_example/` is the living minimal version of that.
 
-### `lvar-bool` / `lvar-enum` widgets
+### L: variables (typical add-on aircraft)
 
-Aircraft local variables (read/write via `L:…`, FLOAT64). Enum values must match Behaviours (cycle the switch in the Variables tab if unsure).
+Many payware planes expose switches as local vars. SimConnections reads/writes them as floats.
+
+Two-state ON/OFF on one L: var—either `lvar-bool` in the manifest or `lvar-enum` with two states (ext-light uses enums so everything shares the same rocker UI):
+
+```json
+{
+  "id": "beaconLight",
+  "type": "lvar-enum",
+  "lvar": "INI_BEACON_LIGHT_SWITCH",
+  "states": [
+    { "value": 1, "label": "ON" },
+    { "value": 0, "label": "OFF" }
+  ]
+}
+```
+
+Three-or-more positions on one L: var:
 
 ```json
 {
@@ -108,52 +139,46 @@ Aircraft local variables (read/write via `L:…`, FLOAT64). Enum values must mat
   "type": "lvar-enum",
   "lvar": "INI_STROBE_LIGHT_SWITCH",
   "states": [
-    { "value": 2, "label": "OFF" },
+    { "value": 0, "label": "ON" },
     { "value": 1, "label": "AUTO" },
-    { "value": 0, "label": "ON" }
+    { "value": 2, "label": "OFF" }
   ]
 }
 ```
 
-```json
-{
-  "id": "wingLight",
-  "type": "lvar-bool",
-  "lvar": "INI_WING_LIGHT_SWITCH",
-  "on": 1,
-  "off": 0
-}
-```
+The numeric `value` entries have to match what the aircraft expects—when in doubt, flip the switch in the sim, watch the variable in the Behaviours/Variables UI, and steal the numbers from there.
 
-HTML: checkbox for `lvar-bool`; for `lvar-enum`, a `data-sc-type="enum"` container with `button[data-sc-value]` (see `panels/ext-light/`).
+## WebSocket protocol (if you're curious)
 
-## WebSocket (`/ws`)
+The browser opens `/ws` on the same host as the panel. Main message types:
 
 | Message | Meaning |
 |---------|---------|
-| `{"type":"status","connected":true,"sim":"SunRise"}` | Sim link up |
-| `{"type":"status","connected":true,"offline":true}` | Offline (local widget state only) |
-| `{"type":"values","widgets":{"parkingBrake":true}}` | Snapshot of all widget values |
-| `{"type":"set","id":"parkingBrake","value":false}` | Client command |
+| `{"type":"status","connected":true,"sim":"SunRise"}` | Sim link is up |
+| `{"type":"status","connected":true,"offline":true}` | Offline mode |
+| `{"type":"values","widgets":{…}}` | Full snapshot of widget values |
+| `{"type":"set","id":"…","value":…}` | Browser asking to change a widget |
 
-## SimConnect (demo widget)
+The bundled `client/simconnections.js` already handles this; you only need the protocol if you're building your own client.
 
-- **Read:** `BRAKE PARKING POSITION`, pushed ~1×/sim second → see `src/simconnect.ts`
-- **Write:** `PARKING_BRAKE_SET` (`0` / `1`)
-
-## Layout
+## Where things live in the repo
 
 ```
-config.json              # HTTP + SimConnect TCP targets
-src/cli.ts               # --panel parsing
-src/panel.ts             # panel.json load/validate
-src/simconnect.ts        # SimConnect session from manifest
-src/server.ts            # static panel + WebSocket bridge
-client/simconnections.js # browser runtime
-public/                  # default demo panel
-panels/example/          # sample custom panel
+config.default.json      # default ports and SimConnect target (committed)
+config.json              # optional local overrides (gitignored)
+src/server.ts            # HTTP, static panel, WebSocket
+src/simconnect.ts        # sim session when not offline
+src/offline-session.ts   # in-memory state when --offline
+src/panel.ts             # loads and validates panel.json
+client/simconnections.js # what runs in the browser
+panels/parking_brake_example/  # default demo (parking brake)
+panels/ext-light/        # A320neo EXT LT (screenshot at top)
 ```
 
-## Higher-level libraries (optional)
+## SimConnect stack
 
-This project talks to MSFS through **[node-simconnect](https://github.com/EvenAR/node-simconnect)** directly so the SimConnect flow stays easy to follow. If you add many simvars or controls, a wrapper such as **[msfs-simconnect-api-wrapper](https://github.com/Pomax/msfs-simconnect-api-wrapper)** (built on the same library) can reduce boilerplate. You could swap only `src/simconnect.ts` behind the same WebSocket API without changing panel HTML.
+Under the hood this uses [node-simconnect](https://github.com/EvenAR/node-simconnect) over TCP—no extra wrapper required. If you outgrow the hand-rolled `src/simconnect.ts`, something like [msfs-simconnect-api-wrapper](https://github.com/Pomax/msfs-simconnect-api-wrapper) could sit behind the same WebSocket API without touching your HTML.
+
+---
+
+If something doesn't connect, it's usually the SimConnect port/host or an L: name that doesn't match your aircraft.
