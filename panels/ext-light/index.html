@@ -2,13 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>EXT LT</title>
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
+    <div class="viewport-fit" id="viewportFit">
     <main class="panel">
       <header class="extlt-header">
+        <button
+          type="button"
+          class="extlt-fullscreen"
+          id="fullscreenToggle"
+          aria-pressed="false"
+          aria-label="Enter full screen"
+        >
+          Full screen
+        </button>
         <h1 class="extlt-title">EXT LT</h1>
       </header>
 
@@ -140,6 +150,110 @@
       <p class="extlt-subtitle">iniBuilds A320neo v2</p>
       <p class="status status--waiting" data-sc-status>Connecting…</p>
     </main>
+    </div>
     <script src="/__simconnections/client.js"></script>
+    <script>
+      (function () {
+        let wakeLock = null;
+
+        async function acquireWakeLock() {
+          if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+          try {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', function () {
+              wakeLock = null;
+            });
+          } catch {
+            /* denied or unsupported */
+          }
+        }
+
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            void acquireWakeLock();
+          }
+        });
+
+        function isFullscreen() {
+          return !!(
+            document.fullscreenElement ||
+            document.webkitFullscreenElement
+          );
+        }
+
+        function syncFullscreenUi() {
+          const btn = document.getElementById('fullscreenToggle');
+          if (!btn) return;
+          const on = isFullscreen();
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          btn.setAttribute('aria-label', on ? 'Exit full screen' : 'Enter full screen');
+          btn.textContent = on ? 'Exit' : 'Full screen';
+        }
+
+        async function setFullscreen(wantOn) {
+          const root = document.documentElement;
+          try {
+            if (wantOn) {
+              if (root.requestFullscreen) await root.requestFullscreen();
+              else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+            } else if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch {
+            /* user dismissed or unsupported */
+          }
+        }
+
+        function layoutFullscreenScale() {
+          const fit = document.getElementById('viewportFit');
+          const panel = document.querySelector('.panel');
+          if (!fit || !panel) return;
+
+          if (!isFullscreen()) {
+            panel.style.transform = '';
+            panel.style.transformOrigin = '';
+            fit.style.width = '';
+            fit.style.height = '';
+            return;
+          }
+
+          panel.style.transform = 'none';
+          const w = panel.offsetWidth;
+          const h = panel.offsetHeight;
+          const availW = document.body.clientWidth;
+          const availH = document.body.clientHeight;
+          const scale = Math.min(availW / w, availH / h, 4);
+
+          panel.style.transform = 'scale(' + scale + ')';
+          panel.style.transformOrigin = 'top center';
+          fit.style.width = w * scale + 'px';
+          fit.style.height = h * scale + 'px';
+        }
+
+        function onFullscreenChange() {
+          syncFullscreenUi();
+          requestAnimationFrame(function () {
+            requestAnimationFrame(layoutFullscreenScale);
+          });
+        }
+
+        const fullscreenBtn = document.getElementById('fullscreenToggle');
+        if (fullscreenBtn) {
+          fullscreenBtn.addEventListener('click', function () {
+            void setFullscreen(!isFullscreen()).then(function () {
+              onFullscreenChange();
+              void acquireWakeLock();
+            });
+          });
+        }
+
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+        window.addEventListener('resize', function () {
+          if (isFullscreen()) layoutFullscreenScale();
+        });
+
+        void acquireWakeLock();
+      })();
+    </script>
   </body>
 </html>
