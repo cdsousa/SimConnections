@@ -156,8 +156,22 @@
       (function () {
         let wakeLock = null;
 
+        function isFullscreen() {
+          return !!(
+            document.fullscreenElement ||
+            document.webkitFullscreenElement
+          );
+        }
+
         async function acquireWakeLock() {
-          if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+          if (
+            !('wakeLock' in navigator) ||
+            document.visibilityState !== 'visible' ||
+            !isFullscreen() ||
+            wakeLock
+          ) {
+            return;
+          }
           try {
             wakeLock = await navigator.wakeLock.request('screen');
             wakeLock.addEventListener('release', function () {
@@ -168,18 +182,26 @@
           }
         }
 
-        document.addEventListener('visibilitychange', function () {
-          if (document.visibilityState === 'visible') {
-            void acquireWakeLock();
+        async function releaseWakeLock() {
+          if (!wakeLock) return;
+          try {
+            await wakeLock.release();
+          } catch {
+            /* already released */
           }
-        });
-
-        function isFullscreen() {
-          return !!(
-            document.fullscreenElement ||
-            document.webkitFullscreenElement
-          );
         }
+
+        async function syncWakeLock() {
+          if (!isFullscreen() || document.visibilityState !== 'visible') {
+            await releaseWakeLock();
+            return;
+          }
+          await acquireWakeLock();
+        }
+
+        document.addEventListener('visibilitychange', function () {
+          void syncWakeLock();
+        });
 
         function syncFullscreenUi() {
           const btn = document.getElementById('fullscreenToggle');
@@ -231,6 +253,7 @@
 
         function onFullscreenChange() {
           syncFullscreenUi();
+          void syncWakeLock();
           requestAnimationFrame(function () {
             requestAnimationFrame(layoutFullscreenScale);
           });
@@ -239,10 +262,7 @@
         const fullscreenBtn = document.getElementById('fullscreenToggle');
         if (fullscreenBtn) {
           fullscreenBtn.addEventListener('click', function () {
-            void setFullscreen(!isFullscreen()).then(function () {
-              onFullscreenChange();
-              void acquireWakeLock();
-            });
+            void setFullscreen(!isFullscreen()).then(onFullscreenChange);
           });
         }
 
@@ -251,8 +271,6 @@
         window.addEventListener('resize', function () {
           if (isFullscreen()) layoutFullscreenScale();
         });
-
-        void acquireWakeLock();
       })();
     </script>
   </body>
